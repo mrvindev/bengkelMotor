@@ -14,6 +14,7 @@ public class Tampilan extends JFrame {
         tabbedPane = new JTabbedPane();
         tabbedPane.addTab("Pelanggan", new FormPelanggan());
         tabbedPane.addTab("Karyawan", new FormKaryawan());
+        tabbedPane.addTab("Kendaraan", new FormKendaraan());
         add(tabbedPane);
     }
 
