@@ -18,6 +18,18 @@ public class Tampilan extends JFrame {
         tabbedPane.addTab("Layanan", new FormLayanan());
         tabbedPane.addTab("Servis", new FormServis());
         tabbedPane.addTab("Pembayaran", new FormPembayaran());
+
+        tabbedPane.addChangeListener(e -> {
+            Object selected = tabbedPane.getSelectedComponent();
+            if (selected instanceof FormKendaraan) {
+                ((FormKendaraan) selected).refresh();
+            } else if (selected instanceof FormServis) {
+                ((FormServis) selected).refresh();
+            } else if (selected instanceof FormPembayaran) {
+                ((FormPembayaran) selected).refresh();
+            }
+        });
+
         add(tabbedPane);
     }
 

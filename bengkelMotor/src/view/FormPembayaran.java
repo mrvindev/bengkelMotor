@@ -3,15 +3,18 @@ package bengkelMotor.src.view;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import bengkelMotor.src.dao.PembayaranDAO;
+import bengkelMotor.src.dao.ServisDAO;
 import bengkelMotor.src.model.Pembayaran;
+import bengkelMotor.src.model.Servis;
 import java.awt.Dimension;
 import java.awt.event.*;
 import java.time.LocalDate;
 import java.util.List;
 
 public class FormPembayaran extends JPanel {
-    JTextField txtId, txtIdServis, txtTanggal, txtTotal;
-    JComboBox<String> cmbMetode, cmbStatus;
+    JTextField txtId, txtTotal;
+    JComboBox<String> cmbServis, cmbMetode, cmbStatus;
+    JSpinner spTanggal;
     JTable table;
     DefaultTableModel model;
     int selectedId = -1;
@@ -29,21 +32,22 @@ public class FormPembayaran extends JPanel {
         txtId.setEditable(false);
         add(txtId);
 
-        JLabel lblIdServis = new JLabel("ID Servis");
-        lblIdServis.setBounds(20, 50, 100, 25);
-        add(lblIdServis);
+        JLabel lblServis = new JLabel("Servis");
+        lblServis.setBounds(20, 50, 100, 25);
+        add(lblServis);
 
-        txtIdServis = new JTextField();
-        txtIdServis.setBounds(120, 50, 200, 25);
-        add(txtIdServis);
+        cmbServis = new JComboBox<>();
+        cmbServis.setBounds(120, 50, 200, 25);
+        add(cmbServis);
 
-        JLabel lblTanggal = new JLabel("Tanggal (yyyy-mm-dd)");
+        JLabel lblTanggal = new JLabel("Tanggal");
         lblTanggal.setBounds(20, 80, 100, 25);
         add(lblTanggal);
 
-        txtTanggal = new JTextField();
-        txtTanggal.setBounds(120, 80, 200, 25);
-        add(txtTanggal);
+        spTanggal = new JSpinner(new SpinnerDateModel());
+        spTanggal.setEditor(new JSpinner.DateEditor(spTanggal, "yyyy-MM-dd"));
+        spTanggal.setBounds(120, 80, 200, 25);
+        add(spTanggal);
 
         JLabel lblMetode = new JLabel("Metode");
         lblMetode.setBounds(20, 110, 100, 25);
@@ -105,8 +109,8 @@ public class FormPembayaran extends JPanel {
             }
             Pembayaran pembayaran = new Pembayaran(
                     0,
-                    Integer.parseInt(txtIdServis.getText().trim()),
-                    LocalDate.parse(txtTanggal.getText().trim()),
+                    getSelectedServisId(),
+                    getTanggal(),
                     Pembayaran.MetodePembayaran.fromLabel(cmbMetode.getSelectedItem().toString()),
                     parseTotal(),
                     Pembayaran.StatusPembayaran.fromLabel(cmbStatus.getSelectedItem().toString()));
@@ -126,8 +130,8 @@ public class FormPembayaran extends JPanel {
             }
             Pembayaran pembayaran = new Pembayaran(
                     selectedId,
-                    Integer.parseInt(txtIdServis.getText().trim()),
-                    LocalDate.parse(txtTanggal.getText().trim()),
+                    getSelectedServisId(),
+                    getTanggal(),
                     Pembayaran.MetodePembayaran.fromLabel(cmbMetode.getSelectedItem().toString()),
                     parseTotal(),
                     Pembayaran.StatusPembayaran.fromLabel(cmbStatus.getSelectedItem().toString()));
@@ -142,8 +146,8 @@ public class FormPembayaran extends JPanel {
                 int row = table.getSelectedRow();
                 selectedId = Integer.parseInt(model.getValueAt(row, 0).toString());
                 txtId.setText(model.getValueAt(row, 0).toString());
-                txtIdServis.setText(model.getValueAt(row, 1).toString());
-                txtTanggal.setText(model.getValueAt(row, 2).toString());
+                selectServis(Integer.parseInt(model.getValueAt(row, 1).toString()));
+                spTanggal.setValue(java.sql.Date.valueOf((LocalDate) model.getValueAt(row, 2)));
                 cmbMetode.setSelectedItem(model.getValueAt(row, 3).toString());
                 txtTotal.setText(model.getValueAt(row, 4).toString());
                 cmbStatus.setSelectedItem(model.getValueAt(row, 5).toString());
@@ -169,6 +173,7 @@ public class FormPembayaran extends JPanel {
     }
 
     private void loadData() {
+        loadServis();
         model.setRowCount(0);
         List<Pembayaran> list = PembayaranDAO.findAll();
         for (Pembayaran p : list) {
@@ -183,11 +188,51 @@ public class FormPembayaran extends JPanel {
         }
     }
 
+    private void loadServis() {
+        int previous = getSelectedServisId();
+        cmbServis.removeAllItems();
+        for (Servis s : ServisDAO.findAll()) {
+            cmbServis.addItem(s.getIdServis() + " - " + s.getTanggalServis());
+        }
+        if (previous != -1) {
+            selectServis(previous);
+        }
+    }
+
+    private void selectServis(int idServis) {
+        for (int i = 0; i < cmbServis.getItemCount(); i++) {
+            if (parseId(cmbServis.getItemAt(i)) == idServis) {
+                cmbServis.setSelectedIndex(i);
+                return;
+            }
+        }
+    }
+
+    private int getSelectedServisId() {
+        Object item = cmbServis.getSelectedItem();
+        return item == null ? -1 : parseId(item.toString());
+    }
+
+    private int parseId(String item) {
+        try {
+            return Integer.parseInt(item.split(" - ")[0].trim());
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+
+    private LocalDate getTanggal() {
+        java.util.Date d = (java.util.Date) spTanggal.getValue();
+        return new java.sql.Date(d.getTime()).toLocalDate();
+    }
+
     private void clearForm() {
         selectedId = -1;
         txtId.setText("");
-        txtIdServis.setText("");
-        txtTanggal.setText("");
+        if (cmbServis.getItemCount() > 0) {
+            cmbServis.setSelectedIndex(0);
+        }
+        spTanggal.setValue(new java.util.Date());
         cmbMetode.setSelectedIndex(0);
         txtTotal.setText("");
         cmbStatus.setSelectedIndex(0);
@@ -195,15 +240,8 @@ public class FormPembayaran extends JPanel {
     }
 
     private boolean validasi() {
-        if (txtIdServis.getText().trim().isEmpty() || txtTanggal.getText().trim().isEmpty()) {
-            JOptionPane.showMessageDialog(this, "ID Servis dan Tanggal wajib diisi!");
-            return false;
-        }
-        try {
-            Integer.parseInt(txtIdServis.getText().trim());
-            LocalDate.parse(txtTanggal.getText().trim());
-        } catch (Exception e) {
-            JOptionPane.showMessageDialog(this, "Format ID / Tanggal tidak valid!");
+        if (getSelectedServisId() == -1) {
+            JOptionPane.showMessageDialog(this, "Pilih servis dulu (data servis masih kosong?).");
             return false;
         }
         return true;
@@ -215,5 +253,9 @@ public class FormPembayaran extends JPanel {
         } catch (NumberFormatException e) {
             return 0;
         }
+    }
+
+    public void refresh() {
+        loadData();
     }
 }

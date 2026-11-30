@@ -264,4 +264,8 @@ public class FormKendaraan extends JPanel {
             return 0;
         }
     }
+
+    public void refresh() {
+        loadData();
+    }
 }

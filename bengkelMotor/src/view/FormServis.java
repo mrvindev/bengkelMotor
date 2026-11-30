@@ -2,17 +2,25 @@ package bengkelMotor.src.view;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
+import bengkelMotor.src.dao.KaryawanDAO;
+import bengkelMotor.src.dao.KendaraanDAO;
+import bengkelMotor.src.dao.LayananDAO;
 import bengkelMotor.src.dao.ServisDAO;
+import bengkelMotor.src.model.Karyawan;
+import bengkelMotor.src.model.Kendaraan;
+import bengkelMotor.src.model.Layanan;
 import bengkelMotor.src.model.Servis;
 import java.awt.Dimension;
 import java.awt.event.*;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.List;
 
 public class FormServis extends JPanel {
-    JTextField txtId, txtIdKendaraan, txtIdKaryawan, txtIdLayanan, txtTanggal, txtJam, txtKeluhan, txtTotal;
-    JComboBox<String> cmbStatus;
+    JTextField txtId, txtKeluhan, txtTotal;
+    JComboBox<String> cmbKendaraan, cmbKaryawan, cmbLayanan, cmbStatus;
+    JSpinner spTanggal, spJam;
     JTable table;
     DefaultTableModel model;
     int selectedId = -1;
@@ -30,45 +38,47 @@ public class FormServis extends JPanel {
         txtId.setEditable(false);
         add(txtId);
 
-        JLabel lblIdKendaraan = new JLabel("ID Kendaraan");
-        lblIdKendaraan.setBounds(20, 50, 100, 25);
-        add(lblIdKendaraan);
+        JLabel lblKendaraan = new JLabel("Kendaraan");
+        lblKendaraan.setBounds(20, 50, 100, 25);
+        add(lblKendaraan);
 
-        txtIdKendaraan = new JTextField();
-        txtIdKendaraan.setBounds(120, 50, 200, 25);
-        add(txtIdKendaraan);
+        cmbKendaraan = new JComboBox<>();
+        cmbKendaraan.setBounds(120, 50, 200, 25);
+        add(cmbKendaraan);
 
-        JLabel lblIdKaryawan = new JLabel("ID Karyawan");
-        lblIdKaryawan.setBounds(20, 80, 100, 25);
-        add(lblIdKaryawan);
+        JLabel lblKaryawan = new JLabel("Karyawan");
+        lblKaryawan.setBounds(20, 80, 100, 25);
+        add(lblKaryawan);
 
-        txtIdKaryawan = new JTextField();
-        txtIdKaryawan.setBounds(120, 80, 200, 25);
-        add(txtIdKaryawan);
+        cmbKaryawan = new JComboBox<>();
+        cmbKaryawan.setBounds(120, 80, 200, 25);
+        add(cmbKaryawan);
 
-        JLabel lblIdLayanan = new JLabel("ID Layanan");
-        lblIdLayanan.setBounds(20, 110, 100, 25);
-        add(lblIdLayanan);
+        JLabel lblLayanan = new JLabel("Layanan");
+        lblLayanan.setBounds(20, 110, 100, 25);
+        add(lblLayanan);
 
-        txtIdLayanan = new JTextField();
-        txtIdLayanan.setBounds(120, 110, 200, 25);
-        add(txtIdLayanan);
+        cmbLayanan = new JComboBox<>();
+        cmbLayanan.setBounds(120, 110, 200, 25);
+        add(cmbLayanan);
 
-        JLabel lblTanggal = new JLabel("Tanggal (yyyy-mm-dd)");
+        JLabel lblTanggal = new JLabel("Tanggal");
         lblTanggal.setBounds(20, 140, 100, 25);
         add(lblTanggal);
 
-        txtTanggal = new JTextField();
-        txtTanggal.setBounds(120, 140, 200, 25);
-        add(txtTanggal);
+        spTanggal = new JSpinner(new SpinnerDateModel());
+        spTanggal.setEditor(new JSpinner.DateEditor(spTanggal, "yyyy-MM-dd"));
+        spTanggal.setBounds(120, 140, 200, 25);
+        add(spTanggal);
 
-        JLabel lblJam = new JLabel("Jam (HH:mm)");
+        JLabel lblJam = new JLabel("Jam");
         lblJam.setBounds(20, 170, 100, 25);
         add(lblJam);
 
-        txtJam = new JTextField();
-        txtJam.setBounds(120, 170, 200, 25);
-        add(txtJam);
+        spJam = new JSpinner(new SpinnerDateModel());
+        spJam.setEditor(new JSpinner.DateEditor(spJam, "HH:mm"));
+        spJam.setBounds(120, 170, 200, 25);
+        add(spJam);
 
         JLabel lblKeluhan = new JLabel("Keluhan");
         lblKeluhan.setBounds(20, 200, 100, 25);
@@ -130,11 +140,11 @@ public class FormServis extends JPanel {
             }
             Servis servis = new Servis(
                     0,
-                    Integer.parseInt(txtIdKendaraan.getText().trim()),
-                    Integer.parseInt(txtIdKaryawan.getText().trim()),
-                    Integer.parseInt(txtIdLayanan.getText().trim()),
-                    LocalDate.parse(txtTanggal.getText().trim()),
-                    parseJam(),
+                    getSelectedId(cmbKendaraan),
+                    getSelectedId(cmbKaryawan),
+                    getSelectedId(cmbLayanan),
+                    getTanggal(),
+                    getJam(),
                     txtKeluhan.getText(),
                     Servis.StatusServis.fromLabel(cmbStatus.getSelectedItem().toString()),
                     parseTotal());
@@ -154,11 +164,11 @@ public class FormServis extends JPanel {
             }
             Servis servis = new Servis(
                     selectedId,
-                    Integer.parseInt(txtIdKendaraan.getText().trim()),
-                    Integer.parseInt(txtIdKaryawan.getText().trim()),
-                    Integer.parseInt(txtIdLayanan.getText().trim()),
-                    LocalDate.parse(txtTanggal.getText().trim()),
-                    parseJam(),
+                    getSelectedId(cmbKendaraan),
+                    getSelectedId(cmbKaryawan),
+                    getSelectedId(cmbLayanan),
+                    getTanggal(),
+                    getJam(),
                     txtKeluhan.getText(),
                     Servis.StatusServis.fromLabel(cmbStatus.getSelectedItem().toString()),
                     parseTotal());
@@ -173,11 +183,14 @@ public class FormServis extends JPanel {
                 int row = table.getSelectedRow();
                 selectedId = Integer.parseInt(model.getValueAt(row, 0).toString());
                 txtId.setText(model.getValueAt(row, 0).toString());
-                txtIdKendaraan.setText(model.getValueAt(row, 1).toString());
-                txtIdKaryawan.setText(model.getValueAt(row, 2).toString());
-                txtIdLayanan.setText(model.getValueAt(row, 3).toString());
-                txtTanggal.setText(model.getValueAt(row, 4).toString());
-                txtJam.setText(model.getValueAt(row, 5).toString());
+                selectById(cmbKendaraan, Integer.parseInt(model.getValueAt(row, 1).toString()));
+                selectById(cmbKaryawan, Integer.parseInt(model.getValueAt(row, 2).toString()));
+                selectById(cmbLayanan, Integer.parseInt(model.getValueAt(row, 3).toString()));
+                spTanggal.setValue(java.sql.Date.valueOf((LocalDate) model.getValueAt(row, 4)));
+                Object jamValue = model.getValueAt(row, 5);
+                if (jamValue instanceof LocalTime) {
+                    spJam.setValue(java.sql.Time.valueOf((LocalTime) jamValue));
+                }
                 txtKeluhan.setText(model.getValueAt(row, 6).toString());
                 cmbStatus.setSelectedItem(model.getValueAt(row, 7).toString());
                 txtTotal.setText(model.getValueAt(row, 8).toString());
@@ -203,6 +216,7 @@ public class FormServis extends JPanel {
     }
 
     private void loadData() {
+        loadCombos();
         model.setRowCount(0);
         List<Servis> list = ServisDAO.findAll();
         for (Servis s : list) {
@@ -220,14 +234,78 @@ public class FormServis extends JPanel {
         }
     }
 
+    private void loadCombos() {
+        int kendaraan = getSelectedId(cmbKendaraan);
+        int karyawan = getSelectedId(cmbKaryawan);
+        int layanan = getSelectedId(cmbLayanan);
+
+        cmbKendaraan.removeAllItems();
+        for (Kendaraan k : KendaraanDAO.findAll()) {
+            cmbKendaraan.addItem(k.getIdKendaraan() + " - " + k.getNomorPolisi());
+        }
+
+        cmbKaryawan.removeAllItems();
+        for (Karyawan k : KaryawanDAO.findAll()) {
+            cmbKaryawan.addItem(k.getIdKaryawan() + " - " + k.getNamaKaryawan());
+        }
+
+        cmbLayanan.removeAllItems();
+        for (Layanan l : LayananDAO.findAll()) {
+            cmbLayanan.addItem(l.getIdLayanan() + " - " + l.getNamaLayanan());
+        }
+
+        selectById(cmbKendaraan, kendaraan);
+        selectById(cmbKaryawan, karyawan);
+        selectById(cmbLayanan, layanan);
+    }
+
+    private void selectById(JComboBox<String> combo, int id) {
+        for (int i = 0; i < combo.getItemCount(); i++) {
+            if (parseId(combo.getItemAt(i)) == id) {
+                combo.setSelectedIndex(i);
+                return;
+            }
+        }
+    }
+
+    private int getSelectedId(JComboBox<String> combo) {
+        Object item = combo.getSelectedItem();
+        return item == null ? -1 : parseId(item.toString());
+    }
+
+    private int parseId(String item) {
+        try {
+            return Integer.parseInt(item.split(" - ")[0].trim());
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+
+    private LocalDate getTanggal() {
+        java.util.Date d = (java.util.Date) spTanggal.getValue();
+        return new java.sql.Date(d.getTime()).toLocalDate();
+    }
+
+    private LocalTime getJam() {
+        java.util.Date d = (java.util.Date) spJam.getValue();
+        return d.toInstant().atZone(ZoneId.systemDefault()).toLocalTime()
+                .withSecond(0).withNano(0);
+    }
+
     private void clearForm() {
         selectedId = -1;
         txtId.setText("");
-        txtIdKendaraan.setText("");
-        txtIdKaryawan.setText("");
-        txtIdLayanan.setText("");
-        txtTanggal.setText("");
-        txtJam.setText("");
+        if (cmbKendaraan.getItemCount() > 0) {
+            cmbKendaraan.setSelectedIndex(0);
+        }
+        if (cmbKaryawan.getItemCount() > 0) {
+            cmbKaryawan.setSelectedIndex(0);
+        }
+        if (cmbLayanan.getItemCount() > 0) {
+            cmbLayanan.setSelectedIndex(0);
+        }
+        spTanggal.setValue(new java.util.Date());
+        spJam.setValue(new java.util.Date());
         txtKeluhan.setText("");
         cmbStatus.setSelectedIndex(0);
         txtTotal.setText("");
@@ -235,33 +313,11 @@ public class FormServis extends JPanel {
     }
 
     private boolean validasi() {
-        if (txtIdKendaraan.getText().trim().isEmpty()
-                || txtIdKaryawan.getText().trim().isEmpty()
-                || txtIdLayanan.getText().trim().isEmpty()
-                || txtTanggal.getText().trim().isEmpty()) {
-            JOptionPane.showMessageDialog(this, "ID Kendaraan, ID Karyawan, ID Layanan, dan Tanggal wajib diisi!");
-            return false;
-        }
-        try {
-            Integer.parseInt(txtIdKendaraan.getText().trim());
-            Integer.parseInt(txtIdKaryawan.getText().trim());
-            Integer.parseInt(txtIdLayanan.getText().trim());
-            LocalDate.parse(txtTanggal.getText().trim());
-            if (!txtJam.getText().trim().isEmpty()) {
-                LocalTime.parse(txtJam.getText().trim());
-            }
-        } catch (Exception e) {
-            JOptionPane.showMessageDialog(this, "Format ID / Tanggal / Jam tidak valid!");
+        if (getSelectedId(cmbKendaraan) == -1 || getSelectedId(cmbKaryawan) == -1 || getSelectedId(cmbLayanan) == -1) {
+            JOptionPane.showMessageDialog(this, "Lengkapi pilihan Kendaraan, Karyawan, dan Layanan dulu.");
             return false;
         }
         return true;
-    }
-
-    private LocalTime parseJam() {
-        if (txtJam.getText().trim().isEmpty()) {
-            return null;
-        }
-        return LocalTime.parse(txtJam.getText().trim());
     }
 
     private double parseTotal() {
@@ -270,5 +326,9 @@ public class FormServis extends JPanel {
         } catch (NumberFormatException e) {
             return 0;
         }
+    }
+
+    public void refresh() {
+        loadData();
     }
 }
