@@ -108,13 +108,17 @@ public class FormPembayaran extends JPanel {
                 return;
             }
             Pembayaran pembayaran = new Pembayaran(
-                    0,
+                    selectedId == -1 ? 0 : selectedId,
                     getSelectedServisId(),
                     getTanggal(),
                     Pembayaran.MetodePembayaran.fromLabel(cmbMetode.getSelectedItem().toString()),
                     parseTotal(),
                     Pembayaran.StatusPembayaran.fromLabel(cmbStatus.getSelectedItem().toString()));
-            PembayaranDAO.insert(pembayaran);
+            if (selectedId == -1) {
+                PembayaranDAO.insert(pembayaran);
+            } else {
+                PembayaranDAO.update(pembayaran);
+            }
             loadData();
             clearForm();
         });

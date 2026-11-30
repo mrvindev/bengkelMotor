@@ -139,7 +139,7 @@ public class FormServis extends JPanel {
                 return;
             }
             Servis servis = new Servis(
-                    0,
+                    selectedId == -1 ? 0 : selectedId,
                     getSelectedId(cmbKendaraan),
                     getSelectedId(cmbKaryawan),
                     getSelectedId(cmbLayanan),
@@ -148,7 +148,11 @@ public class FormServis extends JPanel {
                     txtKeluhan.getText(),
                     Servis.StatusServis.fromLabel(cmbStatus.getSelectedItem().toString()),
                     parseTotal());
-            ServisDAO.insert(servis);
+            if (selectedId == -1) {
+                ServisDAO.insert(servis);
+            } else {
+                ServisDAO.update(servis);
+            }
             loadData();
             clearForm();
         });
