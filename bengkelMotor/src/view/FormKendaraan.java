@@ -3,13 +3,16 @@ package bengkelMotor.src.view;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import bengkelMotor.src.dao.KendaraanDAO;
+import bengkelMotor.src.dao.PelangganDAO;
 import bengkelMotor.src.model.Kendaraan;
+import bengkelMotor.src.model.Pelanggan;
 import java.awt.Dimension;
 import java.awt.event.*;
 import java.util.List;
 
 public class FormKendaraan extends JPanel {
-    JTextField txtId, txtIdPelanggan, txtNomorPolisi, txtMerekMotor, txtTipeMotor, txtTahunMotor, txtWarnaMotor;
+    JTextField txtId, txtNomorPolisi, txtMerekMotor, txtTipeMotor, txtTahunMotor, txtWarnaMotor;
+    JComboBox<String> cmbPelanggan;
     JTable table;
     DefaultTableModel model;
     int selectedId = -1;
@@ -27,13 +30,13 @@ public class FormKendaraan extends JPanel {
         txtId.setEditable(false);
         add(txtId);
 
-        JLabel lblIdPelanggan = new JLabel("ID Pelanggan");
-        lblIdPelanggan.setBounds(20, 60, 100, 25);
-        add(lblIdPelanggan);
+        JLabel lblPelanggan = new JLabel("Pelanggan");
+        lblPelanggan.setBounds(20, 60, 100, 25);
+        add(lblPelanggan);
 
-        txtIdPelanggan = new JTextField();
-        txtIdPelanggan.setBounds(120, 60, 200, 25);
-        add(txtIdPelanggan);
+        cmbPelanggan = new JComboBox<>();
+        cmbPelanggan.setBounds(120, 60, 200, 25);
+        add(cmbPelanggan);
 
         JLabel lblNomorPolisi = new JLabel("No. Polisi");
         lblNomorPolisi.setBounds(20, 100, 100, 25);
@@ -111,7 +114,7 @@ public class FormKendaraan extends JPanel {
             }
             Kendaraan kendaraan = new Kendaraan(
                     0,
-                    Integer.parseInt(txtIdPelanggan.getText().trim()),
+                    getSelectedPelangganId(),
                     txtNomorPolisi.getText(),
                     txtMerekMotor.getText(),
                     txtTipeMotor.getText(),
@@ -133,7 +136,7 @@ public class FormKendaraan extends JPanel {
             }
             Kendaraan kendaraan = new Kendaraan(
                     selectedId,
-                    Integer.parseInt(txtIdPelanggan.getText().trim()),
+                    getSelectedPelangganId(),
                     txtNomorPolisi.getText(),
                     txtMerekMotor.getText(),
                     txtTipeMotor.getText(),
@@ -150,7 +153,7 @@ public class FormKendaraan extends JPanel {
                 int row = table.getSelectedRow();
                 selectedId = Integer.parseInt(model.getValueAt(row, 0).toString());
                 txtId.setText(model.getValueAt(row, 0).toString());
-                txtIdPelanggan.setText(model.getValueAt(row, 1).toString());
+                selectPelanggan(Integer.parseInt(model.getValueAt(row, 1).toString()));
                 txtNomorPolisi.setText(model.getValueAt(row, 2).toString());
                 txtMerekMotor.setText(model.getValueAt(row, 3).toString());
                 txtTipeMotor.setText(model.getValueAt(row, 4).toString());
@@ -178,6 +181,7 @@ public class FormKendaraan extends JPanel {
     }
 
     private void loadData() {
+        loadPelanggan();
         model.setRowCount(0);
         List<Kendaraan> list = KendaraanDAO.findAll();
         for (Kendaraan k : list) {
@@ -193,10 +197,46 @@ public class FormKendaraan extends JPanel {
         }
     }
 
+    private void loadPelanggan() {
+        int previous = getSelectedPelangganId();
+        cmbPelanggan.removeAllItems();
+        List<Pelanggan> list = PelangganDAO.findAll();
+        for (Pelanggan p : list) {
+            cmbPelanggan.addItem(p.getIdPelanggan() + " - " + p.getNamaPelanggan());
+        }
+        if (previous != -1) {
+            selectPelanggan(previous);
+        }
+    }
+
+    private void selectPelanggan(int idPelanggan) {
+        for (int i = 0; i < cmbPelanggan.getItemCount(); i++) {
+            if (parseId(cmbPelanggan.getItemAt(i)) == idPelanggan) {
+                cmbPelanggan.setSelectedIndex(i);
+                return;
+            }
+        }
+    }
+
+    private int getSelectedPelangganId() {
+        Object item = cmbPelanggan.getSelectedItem();
+        return item == null ? -1 : parseId(item.toString());
+    }
+
+    private int parseId(String item) {
+        try {
+            return Integer.parseInt(item.split(" - ")[0].trim());
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+
     private void clearForm() {
         selectedId = -1;
         txtId.setText("");
-        txtIdPelanggan.setText("");
+        if (cmbPelanggan.getItemCount() > 0) {
+            cmbPelanggan.setSelectedIndex(0);
+        }
         txtNomorPolisi.setText("");
         txtMerekMotor.setText("");
         txtTipeMotor.setText("");
@@ -206,14 +246,12 @@ public class FormKendaraan extends JPanel {
     }
 
     private boolean validasi() {
-        if (txtIdPelanggan.getText().trim().isEmpty() || txtNomorPolisi.getText().trim().isEmpty()) {
-            JOptionPane.showMessageDialog(this, "ID Pelanggan dan No. Polisi wajib diisi!");
+        if (getSelectedPelangganId() == -1) {
+            JOptionPane.showMessageDialog(this, "Pilih pelanggan dulu (data pelanggan masih kosong?).");
             return false;
         }
-        try {
-            Integer.parseInt(txtIdPelanggan.getText().trim());
-        } catch (NumberFormatException e) {
-            JOptionPane.showMessageDialog(this, "ID Pelanggan harus berupa angka!");
+        if (txtNomorPolisi.getText().trim().isEmpty()) {
+            JOptionPane.showMessageDialog(this, "No. Polisi wajib diisi!");
             return false;
         }
         return true;
