@@ -18,9 +18,10 @@ import java.time.ZoneId;
 import java.util.List;
 
 public class FormServis extends JPanel {
-    JTextField txtId, txtKeluhan, txtTotal;
+    JTextField txtId, txtKeluhan, txtTotal, txtCari;
     JComboBox<String> cmbKendaraan, cmbKaryawan, cmbLayanan, cmbStatus;
     JSpinner spTanggal, spJam;
+    List<Layanan> dataLayanan;
     JTable table;
     DefaultTableModel model;
     int selectedId = -1;
@@ -128,10 +129,28 @@ public class FormServis extends JPanel {
         };
         table = new JTable(model);
         JScrollPane sp = new JScrollPane(table);
-        sp.setBounds(20, 300, 590, 160);
+        sp.setBounds(20, 300, 590, 140);
         add(sp);
 
+        JLabel lblCari = new JLabel("Cari");
+        lblCari.setBounds(20, 445, 50, 25);
+        add(lblCari);
+
+        txtCari = new JTextField();
+        txtCari.setBounds(60, 445, 220, 25);
+        add(txtCari);
+
+        JButton btnCari = new JButton("Cari");
+        btnCari.setBounds(290, 445, 80, 25);
+        add(btnCari);
+
+        JButton btnRefresh = new JButton("Refresh");
+        btnRefresh.setBounds(380, 445, 100, 25);
+        add(btnRefresh);
+
         loadData();
+
+        cmbLayanan.addActionListener(e -> isiTotalDariLayanan());
 
         // ⬇ Event Simpan
         btnSimpan.addActionListener(e -> {
@@ -217,6 +236,13 @@ public class FormServis extends JPanel {
 
         // ⬇ Event Bersih
         btnBersih.addActionListener(e -> clearForm());
+
+        btnCari.addActionListener(e -> loadData());
+        btnRefresh.addActionListener(e -> {
+            txtCari.setText("");
+            loadData();
+        });
+        txtCari.addActionListener(e -> loadData());
     }
 
     private void loadData() {
@@ -224,6 +250,10 @@ public class FormServis extends JPanel {
         model.setRowCount(0);
         List<Servis> list = ServisDAO.findAll();
         for (Servis s : list) {
+            if (!cocok(s.getKeluhan(), s.getStatusServis().getLabel(),
+                    s.getTanggalServis() != null ? s.getTanggalServis().toString() : "")) {
+                continue;
+            }
             model.addRow(new Object[]{
                     s.getIdServis(),
                     s.getIdKendaraan(),
@@ -233,7 +263,7 @@ public class FormServis extends JPanel {
                     s.getJamServis() != null ? s.getJamServis() : "",
                     s.getKeluhan(),
                     s.getStatusServis().getLabel(),
-                    s.getTotalBiaya()
+                    formatRupiah(s.getTotalBiaya())
             });
         }
     }
@@ -254,7 +284,8 @@ public class FormServis extends JPanel {
         }
 
         cmbLayanan.removeAllItems();
-        for (Layanan l : LayananDAO.findAll()) {
+        dataLayanan = LayananDAO.findAll();
+        for (Layanan l : dataLayanan) {
             cmbLayanan.addItem(l.getIdLayanan() + " - " + l.getNamaLayanan());
         }
 
@@ -296,6 +327,19 @@ public class FormServis extends JPanel {
                 .withSecond(0).withNano(0);
     }
 
+    private void isiTotalDariLayanan() {
+        int id = getSelectedId(cmbLayanan);
+        if (id == -1 || dataLayanan == null) {
+            return;
+        }
+        for (Layanan l : dataLayanan) {
+            if (l.getIdLayanan() == id) {
+                txtTotal.setText(formatRupiah(l.getHargaLayanan()));
+                return;
+            }
+        }
+    }
+
     private void clearForm() {
         selectedId = -1;
         txtId.setText("");
@@ -325,8 +369,20 @@ public class FormServis extends JPanel {
     }
 
     private double parseTotal() {
+        return parseRupiah(txtTotal.getText());
+    }
+
+    private String formatRupiah(double nilai) {
+        return "Rp " + String.format("%,.0f", nilai).replace(',', '.');
+    }
+
+    private double parseRupiah(String teks) {
+        String angka = teks.replaceAll("[^0-9]", "");
+        if (angka.isEmpty()) {
+            return 0;
+        }
         try {
-            return Double.parseDouble(txtTotal.getText().trim());
+            return Double.parseDouble(angka);
         } catch (NumberFormatException e) {
             return 0;
         }
@@ -334,5 +390,18 @@ public class FormServis extends JPanel {
 
     public void refresh() {
         loadData();
+    }
+
+    private boolean cocok(String... values) {
+        String key = txtCari.getText().trim().toLowerCase();
+        if (key.isEmpty()) {
+            return true;
+        }
+        for (String value : values) {
+            if (value != null && value.toLowerCase().contains(key)) {
+                return true;
+            }
+        }
+        return false;
     }
 }

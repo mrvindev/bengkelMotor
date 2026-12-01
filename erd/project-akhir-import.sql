@@ -1,4 +1,3 @@
-
 CREATE TABLE pelanggan (
     id_pelanggan INT NOT NULL AUTO_INCREMENT,
     nama_pelanggan VARCHAR(100) NOT NULL,

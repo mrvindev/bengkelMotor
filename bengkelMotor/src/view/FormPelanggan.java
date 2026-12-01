@@ -9,7 +9,7 @@ import java.awt.event.*;
 import java.util.List;
 
 public class FormPelanggan extends JPanel {
-    JTextField txtId, txtNama, txtAlamat, txtNoTelp;
+    JTextField txtId, txtNama, txtAlamat, txtNoTelp, txtCari;
     JComboBox<String> cmbJenisKelamin;
     JTable table;
     DefaultTableModel model;
@@ -84,8 +84,24 @@ public class FormPelanggan extends JPanel {
         };
         table = new JTable(model);
         JScrollPane sp = new JScrollPane(table);
-        sp.setBounds(20, 220, 590, 170);
+        sp.setBounds(20, 220, 590, 150);
         add(sp);
+
+        JLabel lblCari = new JLabel("Cari");
+        lblCari.setBounds(20, 375, 50, 25);
+        add(lblCari);
+
+        txtCari = new JTextField();
+        txtCari.setBounds(60, 375, 220, 25);
+        add(txtCari);
+
+        JButton btnCari = new JButton("Cari");
+        btnCari.setBounds(290, 375, 80, 25);
+        add(btnCari);
+
+        JButton btnRefresh = new JButton("Refresh");
+        btnRefresh.setBounds(380, 375, 100, 25);
+        add(btnRefresh);
 
         loadData();
 
@@ -152,12 +168,22 @@ public class FormPelanggan extends JPanel {
 
         // ⬇ Event Bersih
         btnBersih.addActionListener(e -> clearForm());
+
+        btnCari.addActionListener(e -> loadData());
+        btnRefresh.addActionListener(e -> {
+            txtCari.setText("");
+            loadData();
+        });
+        txtCari.addActionListener(e -> loadData());
     }
 
     private void loadData() {
         model.setRowCount(0);
         List<Pelanggan> list = PelangganDAO.findAll();
         for (Pelanggan p : list) {
+            if (!cocok(p.getNamaPelanggan(), p.getAlamat(), p.getNoTelp())) {
+                continue;
+            }
             model.addRow(new Object[]{
                     p.getIdPelanggan(),
                     p.getNamaPelanggan(),
@@ -186,5 +212,18 @@ public class FormPelanggan extends JPanel {
 
     private String labelJenisKelamin(Pelanggan.JenisKelamin jenisKelamin) {
         return jenisKelamin == Pelanggan.JenisKelamin.PEREMPUAN ? "Perempuan" : "Laki-laki";
+    }
+
+    private boolean cocok(String... values) {
+        String key = txtCari.getText().trim().toLowerCase();
+        if (key.isEmpty()) {
+            return true;
+        }
+        for (String value : values) {
+            if (value != null && value.toLowerCase().contains(key)) {
+                return true;
+            }
+        }
+        return false;
     }
 }

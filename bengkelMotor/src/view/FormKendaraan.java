@@ -11,7 +11,7 @@ import java.awt.event.*;
 import java.util.List;
 
 public class FormKendaraan extends JPanel {
-    JTextField txtId, txtNomorPolisi, txtMerekMotor, txtTipeMotor, txtTahunMotor, txtWarnaMotor;
+    JTextField txtId, txtNomorPolisi, txtMerekMotor, txtTipeMotor, txtTahunMotor, txtWarnaMotor, txtCari;
     JComboBox<String> cmbPelanggan;
     JTable table;
     DefaultTableModel model;
@@ -102,8 +102,24 @@ public class FormKendaraan extends JPanel {
         };
         table = new JTable(model);
         JScrollPane sp = new JScrollPane(table);
-        sp.setBounds(20, 300, 590, 150);
+        sp.setBounds(20, 300, 590, 130);
         add(sp);
+
+        JLabel lblCari = new JLabel("Cari");
+        lblCari.setBounds(20, 435, 50, 25);
+        add(lblCari);
+
+        txtCari = new JTextField();
+        txtCari.setBounds(60, 435, 220, 25);
+        add(txtCari);
+
+        JButton btnCari = new JButton("Cari");
+        btnCari.setBounds(290, 435, 80, 25);
+        add(btnCari);
+
+        JButton btnRefresh = new JButton("Refresh");
+        btnRefresh.setBounds(380, 435, 100, 25);
+        add(btnRefresh);
 
         loadData();
 
@@ -178,6 +194,13 @@ public class FormKendaraan extends JPanel {
 
         // ⬇ Event Bersih
         btnBersih.addActionListener(e -> clearForm());
+
+        btnCari.addActionListener(e -> loadData());
+        btnRefresh.addActionListener(e -> {
+            txtCari.setText("");
+            loadData();
+        });
+        txtCari.addActionListener(e -> loadData());
     }
 
     private void loadData() {
@@ -185,6 +208,9 @@ public class FormKendaraan extends JPanel {
         model.setRowCount(0);
         List<Kendaraan> list = KendaraanDAO.findAll();
         for (Kendaraan k : list) {
+            if (!cocok(k.getNomorPolisi(), k.getMerekMotor(), k.getTipeMotor(), k.getWarnaMotor())) {
+                continue;
+            }
             model.addRow(new Object[]{
                     k.getIdKendaraan(),
                     k.getIdPelanggan(),
@@ -267,5 +293,18 @@ public class FormKendaraan extends JPanel {
 
     public void refresh() {
         loadData();
+    }
+
+    private boolean cocok(String... values) {
+        String key = txtCari.getText().trim().toLowerCase();
+        if (key.isEmpty()) {
+            return true;
+        }
+        for (String value : values) {
+            if (value != null && value.toLowerCase().contains(key)) {
+                return true;
+            }
+        }
+        return false;
     }
 }

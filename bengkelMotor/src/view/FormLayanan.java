@@ -9,7 +9,7 @@ import java.awt.event.*;
 import java.util.List;
 
 public class FormLayanan extends JPanel {
-    JTextField txtId, txtNama, txtDeskripsi, txtHarga;
+    JTextField txtId, txtNama, txtDeskripsi, txtHarga, txtCari;
     JTable table;
     DefaultTableModel model;
     int selectedId = -1;
@@ -75,8 +75,24 @@ public class FormLayanan extends JPanel {
         };
         table = new JTable(model);
         JScrollPane sp = new JScrollPane(table);
-        sp.setBounds(20, 200, 590, 180);
+        sp.setBounds(20, 200, 590, 155);
         add(sp);
+
+        JLabel lblCari = new JLabel("Cari");
+        lblCari.setBounds(20, 360, 50, 25);
+        add(lblCari);
+
+        txtCari = new JTextField();
+        txtCari.setBounds(60, 360, 220, 25);
+        add(txtCari);
+
+        JButton btnCari = new JButton("Cari");
+        btnCari.setBounds(290, 360, 80, 25);
+        add(btnCari);
+
+        JButton btnRefresh = new JButton("Refresh");
+        btnRefresh.setBounds(380, 360, 100, 25);
+        add(btnRefresh);
 
         loadData();
 
@@ -140,17 +156,27 @@ public class FormLayanan extends JPanel {
 
         // ⬇ Event Bersih
         btnBersih.addActionListener(e -> clearForm());
+
+        btnCari.addActionListener(e -> loadData());
+        btnRefresh.addActionListener(e -> {
+            txtCari.setText("");
+            loadData();
+        });
+        txtCari.addActionListener(e -> loadData());
     }
 
     private void loadData() {
         model.setRowCount(0);
         List<Layanan> list = LayananDAO.findAll();
         for (Layanan l : list) {
+            if (!cocok(l.getNamaLayanan(), l.getDeskripsi())) {
+                continue;
+            }
             model.addRow(new Object[]{
                     l.getIdLayanan(),
                     l.getNamaLayanan(),
                     l.getDeskripsi(),
-                    l.getHargaLayanan()
+                    formatRupiah(l.getHargaLayanan())
             });
         }
     }
@@ -165,10 +191,36 @@ public class FormLayanan extends JPanel {
     }
 
     private double parseHarga() {
+        return parseRupiah(txtHarga.getText());
+    }
+
+    private String formatRupiah(double nilai) {
+        return "Rp " + String.format("%,.0f", nilai).replace(',', '.');
+    }
+
+    //method parse rupiah
+    private double parseRupiah(String teks) {
+        String angka = teks.replaceAll("[^0-9]", "");
+        if (angka.isEmpty()) {
+            return 0;
+        }
         try {
-            return Double.parseDouble(txtHarga.getText().trim());
+            return Double.parseDouble(angka);
         } catch (NumberFormatException e) {
             return 0;
         }
+    }
+
+    private boolean cocok(String... values) {
+        String key = txtCari.getText().trim().toLowerCase();
+        if (key.isEmpty()) {
+            return true;
+        }
+        for (String value : values) {
+            if (value != null && value.toLowerCase().contains(key)) {
+                return true;
+            }
+        }
+        return false;
     }
 }
